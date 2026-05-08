@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar Energy Report 2025 — Declan Morrissey</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sun: #f5a623;
+    --sun-light: #fdf3e0;
+    --grid: #3a7bd5;
+    --battery: #27ae60;
+    --battery-out: #16a085;
+    --export: #8e44ad;
+    --consume: #e74c3c;
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #f5a623;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #0d1117 0%, #1a2332 50%, #0d1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 56px 48px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(245,166,35,0.12) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .hero-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--sun);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .hero-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 5vw, 56px);
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--sun);
+  }
+  .hero-sub {
+    color: var(--text-muted);
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(245,166,35,0.1);
+    border: 1px solid rgba(245,166,35,0.3);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+    color: var(--sun);
+    margin-top: 18px;
+  }
+
+  /* LAYOUT */
+  .container { max-width: 1300px; margin: 0 auto; padding: 40px 32px; }
+
+  /* STAT CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: #444; }
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent-color, var(--sun));
+    border-radius: 0 0 12px 12px;
+  }
+  .stat-icon { font-size: 22px; margin-bottom: 10px; }
+  .stat-label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); }
+  .stat-unit { font-size: 13px; color: var(--text-muted); margin-left: 2px; }
+
+  /* SECTION */
+  .section { margin-bottom: 48px; }
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text);
+  }
+  .section-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--sun); flex-shrink: 0;
+  }
+
+  /* CHART CONTAINERS */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+  }
+  .chart-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .chart-box.wide { grid-column: 1 / -1; }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 18px;
+  }
+  .chart-wrapper { position: relative; }
+
+  /* TABLE */
+  .table-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .table-scroll { overflow-x: auto; max-height: 440px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface2); position: sticky; top: 0; z-index: 2; }
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid rgba(48,54,61,0.5); transition: background 0.15s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 10px 16px; color: var(--text); white-space: nowrap; }
+  .td-date { color: var(--text-muted); font-size: 12px; }
+  .td-num { font-variant-numeric: tabular-nums; text-align: right; }
+  .pill {
+    display: inline-block;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  /* MONTH FILTER */
+  .filter-bar {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px;
+  }
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--sun);
+    color: #000;
+    border-color: var(--sun);
+    font-weight: 500;
+  }
+
+  /* FOOTER */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 28px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--text-muted); font-size: 13px;
+  }
+  .footer-logo { color: var(--sun); font-family: 'DM Serif Display', serif; font-size: 18px; }
+
+  @media (max-width: 600px) {
+    .hero { padding: 32px 20px; }
+    .container { padding: 24px 16px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-label">Fronius SolarWeb · Annual Report</div>
+  <h1 class="hero-title">Declan Morrissey<br><em>Solar PV System</em></h1>
+  <p class="hero-sub">Full Year Energy Report · January 1 – December 31, 2025</p>
+  <div class="hero-badge">☀️ 365 days of solar data</div>
+</div>
+
+<div class="container">
+
+  <!-- STAT CARDS -->
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <!-- PIE CHARTS ROW -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <h2>Annual Energy Breakdown</h2>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box">
+        <div class="chart-title">Energy Sources (Where did electricity come from?)</div>
+        <div class="chart-wrapper" style="max-width:300px;margin:0 auto;"><canvas id="pieSource"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Energy Distribution (Where did electricity go?)</div>
+        <div class="chart-wrapper" style="max-width:300px;margin:0 auto;"><canvas id="pieDest"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Full Energy Flow Overview</div>
+        <div class="chart-wrapper" style="max-width:300px;margin:0 auto;"><canvas id="pieAll"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTHLY BAR CHART -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <h2>Monthly Performance</h2>
+    </div>
+    <div class="chart-box wide">
+      <div class="chart-title">Monthly energy totals (kWh)</div>
+      <div class="chart-wrapper"><canvas id="barMonthly" height="90"></canvas></div>
+    </div>
+  </div>
+
+  <!-- DAILY AREA CHART -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <h2>Daily Energy Trends</h2>
+    </div>
+    <div class="filter-bar" id="monthFilter"></div>
+    <div class="chart-box wide">
+      <div class="chart-title">Daily PV Production vs Consumption (kWh)</div>
+      <div class="chart-wrapper"><canvas id="lineDaily" height="80"></canvas></div>
+    </div>
+  </div>
+
+  <!-- DATA TABLE -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-dot"></div>
+      <h2>Daily Data Table</h2>
+    </div>
+    <div class="table-container">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th style="text-align:right">PV Production</th>
+              <th style="text-align:right">Consumption</th>
+              <th style="text-align:right">From Grid</th>
+              <th style="text-align:right">To Grid</th>
+              <th style="text-align:right">From Battery</th>
+              <th style="text-align:right">To Battery</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div class="footer-logo">☀️ SolarWeb Report</div>
+  <div>Generated from Fronius SolarWeb export · Data in kWh · Daily aggregates</div>
+</div>
+
+<script>
+const RAW = {"daily": [{"date": "2025-01-01", "consumption": 89.294, "from_battery": 10.961, "from_grid": 73.045, "to_battery": 0.929, "to_grid": 0.342, "pv_production": 6.559}, {"date": "2025-01-02", "consumption": 83.427, "from_battery": 11.027, "from_grid": 66.424, "to_battery": 1.711, "to_grid": 0.304, "pv_production": 7.99}, {"date": "2025-01-03", "consumption": 120.676, "from_battery": 10.038, "from_grid": 103.924, "to_battery": 0.889, "to_grid": 0.17, "pv_production": 7.773}, {"date": "2025-01-04", "consumption": 100.192, "from_battery": 9.862, "from_grid": 87.799, "to_battery": 0.33, "to_grid": 0.203, "pv_production": 3.063}, {"date": "2025-01-05", "consumption": 91.854, "from_battery": 9.773, "from_grid": 79.982, "to_battery": 0.326, "to_grid": 0.239, "pv_production": 2.664}, {"date": "2025-01-06", "consumption": 97.592, "from_battery": 9.787, "from_grid": 87.053, "to_battery": 0.005, "to_grid": 0.08, "pv_production": 0.837}, {"date": "2025-01-07", "consumption": 98.117, "from_battery": 9.827, "from_grid": 87.845, "to_battery": 0.143, "to_grid": 0.096, "pv_production": 0.684}, {"date": "2025-01-08", "consumption": 101.914, "from_battery": 9.773, "from_grid": 91.979, "to_battery": 0.054, "to_grid": 0.06, "pv_production": 0.275}, {"date": "2025-01-09", "consumption": 99.383, "from_battery": 9.653, "from_grid": 89.073, "to_battery": 0.154, "to_grid": 0.053, "pv_production": 0.864}, {"date": "2025-01-10", "consumption": 95.184, "from_battery": 9.686, "from_grid": 83.066, "to_battery": 0.311, "to_grid": 0.099, "pv_production": 2.842}, {"date": "2025-01-11", "consumption": 88.242, "from_battery": 12.479, "from_grid": 67.971, "to_battery": 2.337, "to_grid": 0.403, "pv_production": 10.533}, {"date": "2025-01-12", "consumption": 115.758, "from_battery": 9.853, "from_grid": 102.606, "to_battery": 0.358, "to_grid": 0.032, "pv_production": 3.69}, {"date": "2025-01-13", "consumption": 129.392, "from_battery": 10.152, "from_grid": 117.837, "to_battery": 0.005, "to_grid": 0.041, "pv_production": 1.45}, {"date": "2025-01-14", "consumption": 113.555, "from_battery": 10.037, "from_grid": 98.666, "to_battery": 0.04, "to_grid": 0.114, "pv_production": 5.007}, {"date": "2025-01-15", "consumption": 119.986, "from_battery": 12.8, "from_grid": 98.144, "to_battery": 3.124, "to_grid": 0.414, "pv_production": 12.58}, {"date": "2025-01-16", "consumption": 106.184, "from_battery": 10.937, "from_grid": 86.302, "to_battery": 0.963, "to_grid": 0.164, "pv_production": 10.073}, {"date": "2025-01-17", "consumption": 110.218, "from_battery": 10.02, "from_grid": 95.428, "to_battery": 0.001, "to_grid": 0.104, "pv_production": 4.875}, {"date": "2025-01-18", "consumption": 103.613, "from_battery": 10.098, "from_grid": 85.678, "to_battery": 0.382, "to_grid": 0.086, "pv_production": 8.305}, {"date": "2025-01-19", "consumption": 108.31, "from_battery": 10.122, "from_grid": 94.063, "to_battery": 0.152, "to_grid": 0.168, "pv_production": 4.445}, {"date": "2025-01-20", "consumption": 80.553, "from_battery": 10.938, "from_grid": 63.108, "to_battery": 0.831, "to_grid": 0.16, "pv_production": 7.498}, {"date": "2025-01-21", "consumption": 97.435, "from_battery": 12.561, "from_grid": 77.549, "to_battery": 2.524, "to_grid": 0.474, "pv_production": 10.323}, {"date": "2025-01-22", "consumption": 105.89, "from_battery": 12.533, "from_grid": 83.874, "to_battery": 2.696, "to_grid": 0.555, "pv_production": 12.733}, {"date": "2025-01-23", "consumption": 73.8, "from_battery": 13.756, "from_grid": 51.851, "to_battery": 4.114, "to_grid": 0.692, "pv_production": 12.999}, {"date": "2025-01-24", "consumption": 71.007, "from_battery": 14.109, "from_grid": 47.402, "to_battery": 4.497, "to_grid": 0.568, "pv_production": 14.561}, {"date": "2025-01-25", "consumption": 80.986, "from_battery": 11.755, "from_grid": 62.324, "to_battery": 2.214, "to_grid": 0.313, "pv_production": 9.434}, {"date": "2025-01-26", "consumption": 86.711, "from_battery": 11.618, "from_grid": 69.582, "to_battery": 1.546, "to_grid": 0.535, "pv_production": 7.592}, {"date": "2025-01-27", "consumption": 71.169, "from_battery": 10.562, "from_grid": 55.929, "to_battery": 0.512, "to_grid": 0.496, "pv_production": 5.686}, {"date": "2025-01-28", "consumption": 62.2, "from_battery": 13.714, "from_grid": 42.286, "to_battery": 4.073, "to_grid": 0.564, "pv_production": 10.836}, {"date": "2025-01-29", "consumption": 61.356, "from_battery": 15.268, "from_grid": 37.751, "to_battery": 5.599, "to_grid": 0.946, "pv_production": 14.882}, {"date": "2025-01-30", "consumption": 56.726, "from_battery": 13.334, "from_grid": 36.745, "to_battery": 3.718, "to_grid": 3.962, "pv_production": 14.327}, {"date": "2025-01-31", "consumption": 65.934, "from_battery": 14.333, "from_grid": 42.168, "to_battery": 4.565, "to_grid": 1.737, "pv_production": 15.735}, {"date": "2025-02-01", "consumption": 65.439, "from_battery": 10.139, "from_grid": 52.896, "to_battery": 0.288, "to_grid": 0.252, "pv_production": 2.944}, {"date": "2025-02-02", "consumption": 66.683, "from_battery": 16.185, "from_grid": 41.74, "to_battery": 6.456, "to_grid": 0.954, "pv_production": 16.168}, {"date": "2025-02-03", "consumption": 64.657, "from_battery": 11.358, "from_grid": 47.942, "to_battery": 1.186, "to_grid": 0.396, "pv_production": 6.939}, {"date": "2025-02-04", "consumption": 71.57, "from_battery": 14.773, "from_grid": 46.795, "to_battery": 4.977, "to_grid": 1.181, "pv_production": 16.159}, {"date": "2025-02-05", "consumption": 68.974, "from_battery": 14.136, "from_grid": 42.912, "to_battery": 4.538, "to_grid": 0.886, "pv_production": 17.35}, {"date": "2025-02-06", "consumption": 70.077, "from_battery": 15.721, "from_grid": 40.631, "to_battery": 5.976, "to_grid": 2.121, "pv_production": 21.822}, {"date": "2025-02-07", "consumption": 68.628, "from_battery": 14.394, "from_grid": 48.372, "to_battery": 4.868, "to_grid": 0.427, "pv_production": 11.157}, {"date": "2025-02-08", "consumption": 69.876, "from_battery": 14.842, "from_grid": 47.814, "to_battery": 5.238, "to_grid": 0.658, "pv_production": 13.116}, {"date": "2025-02-09", "consumption": 74.332, "from_battery": 11.337, "from_grid": 59.905, "to_battery": 1.139, "to_grid": 0.287, "pv_production": 4.517}, {"date": "2025-02-10", "consumption": 72.981, "from_battery": 13.18, "from_grid": 54.604, "to_battery": 3.401, "to_grid": 0.457, "pv_production": 9.054}, {"date": "2025-02-11", "consumption": 72.139, "from_battery": 15.073, "from_grid": 50.825, "to_battery": 5.45, "to_grid": 0.422, "pv_production": 12.114}, {"date": "2025-02-12", "consumption": 80.203, "from_battery": 10.231, "from_grid": 67.543, "to_battery": 0.533, "to_grid": 0.118, "pv_production": 3.08}, {"date": "2025-02-13", "consumption": 85.799, "from_battery": 10.367, "from_grid": 72.683, "to_battery": 0.638, "to_grid": 0.222, "pv_production": 3.609}, {"date": "2025-02-14", "consumption": 85.271, "from_battery": 15.189, "from_grid": 63.811, "to_battery": 5.337, "to_grid": 0.392, "pv_production": 12.001}, {"date": "2025-02-15", "consumption": 91.07, "from_battery": 10.595, "from_grid": 76.715, "to_battery": 0.331, "to_grid": 0.25, "pv_production": 4.34}, {"date": "2025-02-16", "consumption": 97.089, "from_battery": 16.537, "from_grid": 72.328, "to_battery": 6.748, "to_grid": 0.308, "pv_production": 15.28}, {"date": "2025-02-17", "consumption": 86.051, "from_battery": 10.425, "from_grid": 72.617, "to_battery": 0.168, "to_grid": 0.168, "pv_production": 3.346}, {"date": "2025-02-18", "consumption": 112.476, "from_battery": 11.183, "from_grid": 97.429, "to_battery": 1.396, "to_grid": 0.079, "pv_production": 5.339}, {"date": "2025-02-19", "consumption": 104.315, "from_battery": 12.511, "from_grid": 84.772, "to_battery": 2.381, "to_grid": 0.296, "pv_production": 9.71}, {"date": "2025-02-20", "consumption": 112.907, "from_battery": 16.385, "from_grid": 80.091, "to_battery": 6.453, "to_grid": 5.558, "pv_production": 28.443}, {"date": "2025-02-21", "consumption": 106.528, "from_battery": 17.211, "from_grid": 80.93, "to_battery": 7.181, "to_grid": 0.494, "pv_production": 16.062}, {"date": "2025-02-22", "consumption": 121.876, "from_battery": 17.408, "from_grid": 86.686, "to_battery": 7.619, "to_grid": 5.251, "pv_production": 30.652}, {"date": "2025-02-23", "consumption": 130.24, "from_battery": 11.206, "from_grid": 107.002, "to_battery": 1.216, "to_grid": 0.082, "pv_production": 13.33}, {"date": "2025-02-24", "consumption": 120.528, "from_battery": 17.123, "from_grid": 85.23, "to_battery": 7.335, "to_grid": 2.998, "pv_production": 28.508}, {"date": "2025-02-25", "consumption": 128.037, "from_battery": 22.12, "from_grid": 84.028, "to_battery": 12.532, "to_grid": 1.122, "pv_production": 35.544}, {"date": "2025-02-26", "consumption": 114.903, "from_battery": 18.01, "from_grid": 71.982, "to_battery": 8.332, "to_grid": 3.759, "pv_production": 37.003}, {"date": "2025-02-27", "consumption": 111.613, "from_battery": 18.522, "from_grid": 70.679, "to_battery": 8.865, "to_grid": 5.029, "pv_production": 36.306}, {"date": "2025-02-28", "consumption": 115.86, "from_battery": 19.526, "from_grid": 79.953, "to_battery": 9.889, "to_grid": 1.235, "pv_production": 27.505}, {"date": "2025-03-01", "consumption": 109.315, "from_battery": 17.793, "from_grid": 71.146, "to_battery": 7.978, "to_grid": 2.455, "pv_production": 30.81}, {"date": "2025-03-02", "consumption": 119.244, "from_battery": 14.728, "from_grid": 93.755, "to_battery": 4.715, "to_grid": 0.521, "pv_production": 15.997}, {"date": "2025-03-03", "consumption": 127.494, "from_battery": 16.794, "from_grid": 91.357, "to_battery": 6.997, "to_grid": 10.337, "pv_production": 36.677}, {"date": "2025-03-04", "consumption": 126.011, "from_battery": 19.051, "from_grid": 84.15, "to_battery": 9.291, "to_grid": 2.157, "pv_production": 34.259}, {"date": "2025-03-05", "consumption": 127.944, "from_battery": 16.897, "from_grid": 100.132, "to_battery": 6.973, "to_grid": 0.565, "pv_production": 18.454}, {"date": "2025-03-06", "consumption": 125.611, "from_battery": 12.151, "from_grid": 104.893, "to_battery": 2.292, "to_grid": 0.226, "pv_production": 11.084}, {"date": "2025-03-07", "consumption": 124.24, "from_battery": 10.975, "from_grid": 104.165, "to_battery": 0.825, "to_grid": 0.228, "pv_production": 10.153}, {"date": "2025-03-08", "consumption": 130.968, "from_battery": 10.968, "from_grid": 113.567, "to_battery": 0.727, "to_grid": 0.123, "pv_production": 7.282}, {"date": "2025-03-09", "consumption": 122.829, "from_battery": 17.534, "from_grid": 79.416, "to_battery": 7.743, "to_grid": 8.642, "pv_production": 42.265}, {"date": "2025-03-10", "consumption": 122.381, "from_battery": 18.511, "from_grid": 85.049, "to_battery": 8.694, "to_grid": 1.339, "pv_production": 28.854}, {"date": "2025-03-11", "consumption": 126.691, "from_battery": 19.155, "from_grid": 88.51, "to_battery": 9.445, "to_grid": 2.207, "pv_production": 30.678}, {"date": "2025-03-12", "consumption": 130.227, "from_battery": 18.642, "from_grid": 81.589, "to_battery": 8.921, "to_grid": 7.771, "pv_production": 46.688}, {"date": "2025-03-13", "consumption": 130.504, "from_battery": 19.002, "from_grid": 86.663, "to_battery": 9.289, "to_grid": 2.741, "pv_production": 36.869}, {"date": "2025-03-14", "consumption": 139.491, "from_battery": 14.458, "from_grid": 104.018, "to_battery": 4.489, "to_grid": 14.265, "pv_production": 39.769}, {"date": "2025-03-15", "consumption": 130.618, "from_battery": 18.985, "from_grid": 84.826, "to_battery": 9.244, "to_grid": 11.806, "pv_production": 47.857}, {"date": "2025-03-16", "consumption": 109.942, "from_battery": 19.055, "from_grid": 71.794, "to_battery": 9.316, "to_grid": 1.787, "pv_production": 30.196}, {"date": "2025-03-17", "consumption": 121.726, "from_battery": 18.588, "from_grid": 94.678, "to_battery": 8.729, "to_grid": 0.272, "pv_production": 17.461}, {"date": "2025-03-18", "consumption": 120.394, "from_battery": 18.245, "from_grid": 86.478, "to_battery": 8.351, "to_grid": 0.401, "pv_production": 24.423}, {"date": "2025-03-19", "consumption": 141.165, "from_battery": 17.804, "from_grid": 89.111, "to_battery": 8.044, "to_grid": 16.601, "pv_production": 58.895}, {"date": "2025-03-20", "consumption": 140.402, "from_battery": 17.697, "from_grid": 90.72, "to_battery": 7.812, "to_grid": 13.028, "pv_production": 52.825}, {"date": "2025-03-21", "consumption": 137.223, "from_battery": 11.287, "from_grid": 118.394, "to_battery": 1.096, "to_grid": 0.17, "pv_production": 8.809}, {"date": "2025-03-22", "consumption": 148.968, "from_battery": 14.331, "from_grid": 115.087, "to_battery": 4.164, "to_grid": 0.377, "pv_production": 24.091}, {"date": "2025-03-23", "consumption": 157.641, "from_battery": 17.871, "from_grid": 100.822, "to_battery": 8.205, "to_grid": 20.509, "pv_production": 67.661}, {"date": "2025-03-24", "consumption": 139.184, "from_battery": 17.951, "from_grid": 82.369, "to_battery": 8.252, "to_grid": 15.52, "pv_production": 62.636}, {"date": "2025-03-25", "consumption": 129.931, "from_battery": 15.624, "from_grid": 97.249, "to_battery": 5.49, "to_grid": 0.549, "pv_production": 23.099}, {"date": "2025-03-26", "consumption": 157.119, "from_battery": 17.455, "from_grid": 125.393, "to_battery": 7.452, "to_grid": 0.426, "pv_production": 22.148}, {"date": "2025-03-27", "consumption": 137.024, "from_battery": 15.271, "from_grid": 109.466, "to_battery": 5.146, "to_grid": 0.356, "pv_production": 17.789}, {"date": "2025-03-28", "consumption": 147.02, "from_battery": 19.079, "from_grid": 85.29, "to_battery": 9.296, "to_grid": 13.258, "pv_production": 65.206}, {"date": "2025-03-29", "consumption": 132.978, "from_battery": 14.624, "from_grid": 106.42, "to_battery": 4.472, "to_grid": 0.385, "pv_production": 16.791}, {"date": "2025-03-30", "consumption": 126.843, "from_battery": 21.213, "from_grid": 76.366, "to_battery": 11.535, "to_grid": 20.283, "pv_production": 61.082}, {"date": "2025-03-31", "consumption": 141.754, "from_battery": 21.296, "from_grid": 89.368, "to_battery": 11.615, "to_grid": 15.944, "pv_production": 58.65}, {"date": "2025-04-01", "consumption": 148.041, "from_battery": 20.046, "from_grid": 84.399, "to_battery": 10.424, "to_grid": 21.357, "pv_production": 75.376}, {"date": "2025-04-02", "consumption": 134.329, "from_battery": 19.321, "from_grid": 73.02, "to_battery": 9.787, "to_grid": 25.254, "pv_production": 77.028}, {"date": "2025-04-03", "consumption": 139.37, "from_battery": 20.712, "from_grid": 86.107, "to_battery": 11.017, "to_grid": 20.976, "pv_production": 64.544}, {"date": "2025-04-04", "consumption": 144.55, "from_battery": 17.91, "from_grid": 99.846, "to_battery": 7.921, "to_grid": 5.227, "pv_production": 39.943}, {"date": "2025-04-05", "consumption": 129.891, "from_battery": 18.101, "from_grid": 73.326, "to_battery": 9.416, "to_grid": 29.642, "pv_production": 77.522}, {"date": "2025-04-06", "consumption": 135.051, "from_battery": 19.661, "from_grid": 74.91, "to_battery": 9.984, "to_grid": 25.587, "pv_production": 76.052}, {"date": "2025-04-07", "consumption": 131.901, "from_battery": 19.074, "from_grid": 74.037, "to_battery": 9.355, "to_grid": 32.24, "pv_production": 80.385}, {"date": "2025-04-08", "consumption": 133.569, "from_battery": 19.442, "from_grid": 74.988, "to_battery": 9.787, "to_grid": 29.996, "pv_production": 78.922}, {"date": "2025-04-09", "consumption": 136.525, "from_battery": 18.656, "from_grid": 79.959, "to_battery": 8.915, "to_grid": 32.637, "pv_production": 79.463}, {"date": "2025-04-10", "consumption": 129.144, "from_battery": 18.071, "from_grid": 68.867, "to_battery": 8.353, "to_grid": 30.937, "pv_production": 81.496}, {"date": "2025-04-11", "consumption": 128.121, "from_battery": 16.68, "from_grid": 74.614, "to_battery": 6.798, "to_grid": 38.969, "pv_production": 82.594}, {"date": "2025-04-12", "consumption": 133.243, "from_battery": 21.545, "from_grid": 85.629, "to_battery": 11.864, "to_grid": 7.982, "pv_production": 45.915}, {"date": "2025-04-13", "consumption": 136.145, "from_battery": 20.393, "from_grid": 79.316, "to_battery": 10.672, "to_grid": 10.212, "pv_production": 57.32}, {"date": "2025-04-14", "consumption": 133.31, "from_battery": 17.536, "from_grid": 80.177, "to_battery": 7.649, "to_grid": 16.546, "pv_production": 59.792}, {"date": "2025-04-15", "consumption": 131.442, "from_battery": 17.79, "from_grid": 78.946, "to_battery": 7.994, "to_grid": 16.18, "pv_production": 58.88}, {"date": "2025-04-16", "consumption": 128.98, "from_battery": 19.945, "from_grid": 70.449, "to_battery": 10.248, "to_grid": 13.356, "pv_production": 62.189}, {"date": "2025-04-17", "consumption": 123.719, "from_battery": 20.058, "from_grid": 71.574, "to_battery": 10.309, "to_grid": 7.901, "pv_production": 50.296}, {"date": "2025-04-18", "consumption": 129.245, "from_battery": 13.321, "from_grid": 105.338, "to_battery": 3.133, "to_grid": 0.137, "pv_production": 13.857}, {"date": "2025-04-19", "consumption": 127.901, "from_battery": 13.908, "from_grid": 103.912, "to_battery": 3.715, "to_grid": 0.185, "pv_production": 13.981}, {"date": "2025-04-20", "consumption": 146.723, "from_battery": 16.278, "from_grid": 113.364, "to_battery": 6.393, "to_grid": 0.762, "pv_production": 24.235}, {"date": "2025-04-21", "consumption": 138.753, "from_battery": 19.326, "from_grid": 80.298, "to_battery": 9.468, "to_grid": 21.505, "pv_production": 70.102}, {"date": "2025-04-22", "consumption": 127.198, "from_battery": 14.53, "from_grid": 96.755, "to_battery": 4.326, "to_grid": 0.253, "pv_production": 20.492}, {"date": "2025-04-23", "consumption": 135.488, "from_battery": 20.424, "from_grid": 85.717, "to_battery": 10.647, "to_grid": 1.73, "pv_production": 41.724}, {"date": "2025-04-24", "consumption": 129.424, "from_battery": 18.34, "from_grid": 97.854, "to_battery": 8.445, "to_grid": 0.23, "pv_production": 21.904}, {"date": "2025-04-25", "consumption": 131.141, "from_battery": 19.63, "from_grid": 87.538, "to_battery": 9.79, "to_grid": 12.524, "pv_production": 46.287}, {"date": "2025-04-26", "consumption": 127.776, "from_battery": 17.79, "from_grid": 65.175, "to_battery": 11.025, "to_grid": 26.578, "pv_production": 82.414}, {"date": "2025-04-27", "consumption": 144.111, "from_battery": 19.602, "from_grid": 100.412, "to_battery": 9.709, "to_grid": 7.566, "pv_production": 41.372}, {"date": "2025-04-28", "consumption": 141.841, "from_battery": 18.755, "from_grid": 84.375, "to_battery": 8.944, "to_grid": 28.642, "pv_production": 76.297}, {"date": "2025-04-29", "consumption": 147.094, "from_battery": 19.488, "from_grid": 78.939, "to_battery": 9.663, "to_grid": 29.573, "pv_production": 87.902}, {"date": "2025-04-30", "consumption": 138.858, "from_battery": 15.692, "from_grid": 78.223, "to_battery": 7.948, "to_grid": 41.73, "pv_production": 94.622}, {"date": "2025-05-01", "consumption": 127.772, "from_battery": 17.17, "from_grid": 65.059, "to_battery": 7.056, "to_grid": 27.405, "pv_production": 80.003}, {"date": "2025-05-02", "consumption": 112.892, "from_battery": 14.014, "from_grid": 57.285, "to_battery": 7.542, "to_grid": 48.008, "pv_production": 97.144}, {"date": "2025-05-03", "consumption": 129.506, "from_battery": 17.668, "from_grid": 70.959, "to_battery": 7.647, "to_grid": 25.355, "pv_production": 73.881}, {"date": "2025-05-04", "consumption": 127.357, "from_battery": 17.163, "from_grid": 72.986, "to_battery": 7.225, "to_grid": 37.134, "pv_production": 81.567}, {"date": "2025-05-05", "consumption": 133.403, "from_battery": 17.396, "from_grid": 76.995, "to_battery": 7.454, "to_grid": 29.453, "pv_production": 75.919}, {"date": "2025-05-06", "consumption": 150.582, "from_battery": 17.881, "from_grid": 84.126, "to_battery": 8.01, "to_grid": 39.548, "pv_production": 96.133}, {"date": "2025-05-07", "consumption": 136.893, "from_battery": 16.737, "from_grid": 68.335, "to_battery": 7.103, "to_grid": 37.628, "pv_production": 96.552}, {"date": "2025-05-08", "consumption": 139.189, "from_battery": 18.973, "from_grid": 77.095, "to_battery": 8.991, "to_grid": 8.246, "pv_production": 60.357}, {"date": "2025-05-09", "consumption": 154.837, "from_battery": 17.202, "from_grid": 79.74, "to_battery": 7.601, "to_grid": 31.435, "pv_production": 96.932}, {"date": "2025-05-10", "consumption": 145.97, "from_battery": 14.006, "from_grid": 71.305, "to_battery": 8.302, "to_grid": 28.409, "pv_production": 97.371}, {"date": "2025-05-11", "consumption": 136.337, "from_battery": 18.761, "from_grid": 75.882, "to_battery": 8.749, "to_grid": 11.812, "pv_production": 62.254}, {"date": "2025-05-12", "consumption": 130.046, "from_battery": 19.738, "from_grid": 80.408, "to_battery": 10.047, "to_grid": 7.846, "pv_production": 47.793}, {"date": "2025-05-13", "consumption": 146.878, "from_battery": 17.875, "from_grid": 80.945, "to_battery": 8.056, "to_grid": 38.846, "pv_production": 94.959}, {"date": "2025-05-14", "consumption": 139.129, "from_battery": 15.929, "from_grid": 72.637, "to_battery": 7.298, "to_grid": 39.62, "pv_production": 97.481}, {"date": "2025-05-15", "consumption": 136.065, "from_battery": 10.19, "from_grid": 67.35, "to_battery": 5.859, "to_grid": 33.997, "pv_production": 98.381}, {"date": "2025-05-16", "consumption": 130.802, "from_battery": 14.696, "from_grid": 70.538, "to_battery": 4.647, "to_grid": 52.625, "pv_production": 102.84}, {"date": "2025-05-17", "consumption": 152.845, "from_battery": 14.959, "from_grid": 67.103, "to_battery": 6.256, "to_grid": 26.335, "pv_production": 103.375}, {"date": "2025-05-18", "consumption": 140.536, "from_battery": 15.76, "from_grid": 63.433, "to_battery": 7.029, "to_grid": 34.713, "pv_production": 103.085}, {"date": "2025-05-19", "consumption": 134.472, "from_battery": 16.58, "from_grid": 73.589, "to_battery": 6.373, "to_grid": 30.703, "pv_production": 81.379}, {"date": "2025-05-20", "consumption": 122.68, "from_battery": 18.185, "from_grid": 77.199, "to_battery": 8.186, "to_grid": 2.634, "pv_production": 38.117}, {"date": "2025-05-21", "consumption": 145.311, "from_battery": 12.969, "from_grid": 80.204, "to_battery": 7.587, "to_grid": 40.606, "pv_production": 100.331}, {"date": "2025-05-22", "consumption": 139.605, "from_battery": 14.854, "from_grid": 71.006, "to_battery": 5.428, "to_grid": 47.53, "pv_production": 106.703}, {"date": "2025-05-23", "consumption": 123.121, "from_battery": 20.491, "from_grid": 69.746, "to_battery": 10.453, "to_grid": 1.991, "pv_production": 45.328}, {"date": "2025-05-24", "consumption": 139.0, "from_battery": 11.968, "from_grid": 107.566, "to_battery": 1.641, "to_grid": 0.151, "pv_production": 21.257}, {"date": "2025-05-25", "consumption": 155.458, "from_battery": 18.595, "from_grid": 87.085, "to_battery": 8.683, "to_grid": 16.098, "pv_production": 74.558}, {"date": "2025-05-26", "consumption": 147.28, "from_battery": 14.085, "from_grid": 111.844, "to_battery": 4.071, "to_grid": 0.191, "pv_production": 25.613}, {"date": "2025-05-27", "consumption": 145.721, "from_battery": 21.82, "from_grid": 92.494, "to_battery": 12.066, "to_grid": 7.722, "pv_production": 51.196}, {"date": "2025-05-28", "consumption": 130.118, "from_battery": 19.238, "from_grid": 75.605, "to_battery": 9.292, "to_grid": 16.911, "pv_production": 61.479}, {"date": "2025-05-29", "consumption": 131.644, "from_battery": 15.829, "from_grid": 99.46, "to_battery": 5.722, "to_grid": 0.192, "pv_production": 22.269}, {"date": "2025-05-30", "consumption": 142.271, "from_battery": 18.151, "from_grid": 76.735, "to_battery": 8.119, "to_grid": 18.824, "pv_production": 74.327}, {"date": "2025-05-31", "consumption": 123.211, "from_battery": 16.458, "from_grid": 68.136, "to_battery": 12.01, "to_grid": 10.911, "pv_production": 61.538}, {"date": "2025-06-01", "consumption": 142.052, "from_battery": 17.577, "from_grid": 77.245, "to_battery": 7.591, "to_grid": 26.452, "pv_production": 81.273}, {"date": "2025-06-02", "consumption": 145.938, "from_battery": 15.296, "from_grid": 84.545, "to_battery": 5.221, "to_grid": 24.377, "pv_production": 75.695}, {"date": "2025-06-03", "consumption": 139.738, "from_battery": 18.87, "from_grid": 77.918, "to_battery": 9.059, "to_grid": 14.966, "pv_production": 66.974}, {"date": "2025-06-04", "consumption": 140.738, "from_battery": 17.315, "from_grid": 81.465, "to_battery": 7.309, "to_grid": 9.474, "pv_production": 58.741}, {"date": "2025-06-05", "consumption": 151.842, "from_battery": 17.406, "from_grid": 88.32, "to_battery": 7.417, "to_grid": 19.479, "pv_production": 73.011}, {"date": "2025-06-06", "consumption": 141.224, "from_battery": 17.354, "from_grid": 76.596, "to_battery": 7.308, "to_grid": 14.878, "pv_production": 69.461}, {"date": "2025-06-07", "consumption": 142.025, "from_battery": 21.337, "from_grid": 74.478, "to_battery": 11.533, "to_grid": 8.839, "pv_production": 66.581}, {"date": "2025-06-08", "consumption": 137.369, "from_battery": 20.426, "from_grid": 87.432, "to_battery": 10.804, "to_grid": 0.519, "pv_production": 40.834}, {"date": "2025-06-09", "consumption": 136.992, "from_battery": 13.628, "from_grid": 102.984, "to_battery": 3.494, "to_grid": 0.3, "pv_production": 24.173}, {"date": "2025-06-10", "consumption": 133.433, "from_battery": 16.98, "from_grid": 73.026, "to_battery": 6.908, "to_grid": 7.674, "pv_production": 58.01}, {"date": "2025-06-11", "consumption": 133.422, "from_battery": 18.738, "from_grid": 85.482, "to_battery": 8.851, "to_grid": 1.257, "pv_production": 39.31}, {"date": "2025-06-12", "consumption": 132.957, "from_battery": 13.845, "from_grid": 105.359, "to_battery": 3.735, "to_grid": 0.269, "pv_production": 17.757}, {"date": "2025-06-13", "consumption": 141.642, "from_battery": 16.219, "from_grid": 80.345, "to_battery": 6.356, "to_grid": 18.375, "pv_production": 69.809}, {"date": "2025-06-14", "consumption": 115.098, "from_battery": 17.415, "from_grid": 51.58, "to_battery": 8.684, "to_grid": 24.596, "pv_production": 79.383}, {"date": "2025-06-15", "consumption": 134.943, "from_battery": 18.667, "from_grid": 75.648, "to_battery": 12.069, "to_grid": 13.154, "pv_production": 65.852}, {"date": "2025-06-16", "consumption": 128.529, "from_battery": 15.645, "from_grid": 62.41, "to_battery": 7.184, "to_grid": 25.158, "pv_production": 82.815}, {"date": "2025-06-17", "consumption": 132.511, "from_battery": 20.248, "from_grid": 70.287, "to_battery": 12.906, "to_grid": 16.368, "pv_production": 71.25}, {"date": "2025-06-18", "consumption": 126.16, "from_battery": 11.31, "from_grid": 57.723, "to_battery": 7.415, "to_grid": 43.188, "pv_production": 107.73}, {"date": "2025-06-19", "consumption": 129.324, "from_battery": 16.658, "from_grid": 48.681, "to_battery": 10.591, "to_grid": 23.49, "pv_production": 98.065}, {"date": "2025-06-20", "consumption": 122.033, "from_battery": 14.852, "from_grid": 57.256, "to_battery": 4.407, "to_grid": 39.872, "pv_production": 94.204}, {"date": "2025-06-21", "consumption": 109.966, "from_battery": 16.32, "from_grid": 54.331, "to_battery": 6.318, "to_grid": 28.486, "pv_production": 74.119}, {"date": "2025-06-22", "consumption": 97.074, "from_battery": 16.434, "from_grid": 51.635, "to_battery": 12.384, "to_grid": 13.106, "pv_production": 54.497}, {"date": "2025-06-23", "consumption": 116.49, "from_battery": 18.238, "from_grid": 63.872, "to_battery": 8.353, "to_grid": 24.848, "pv_production": 67.581}, {"date": "2025-06-24", "consumption": 126.288, "from_battery": 18.451, "from_grid": 68.833, "to_battery": 13.677, "to_grid": 1.434, "pv_production": 54.114}, {"date": "2025-06-25", "consumption": 125.808, "from_battery": 16.755, "from_grid": 66.649, "to_battery": 6.687, "to_grid": 8.693, "pv_production": 57.783}, {"date": "2025-06-26", "consumption": 128.314, "from_battery": 16.021, "from_grid": 71.809, "to_battery": 6.05, "to_grid": 14.851, "pv_production": 61.385}, {"date": "2025-06-27", "consumption": 122.555, "from_battery": 13.121, "from_grid": 94.176, "to_battery": 2.972, "to_grid": 0.275, "pv_production": 18.505}, {"date": "2025-06-28", "consumption": 122.679, "from_battery": 18.085, "from_grid": 78.24, "to_battery": 8.394, "to_grid": 1.413, "pv_production": 36.161}, {"date": "2025-06-29", "consumption": 121.463, "from_battery": 19.278, "from_grid": 78.014, "to_battery": 9.433, "to_grid": 1.257, "pv_production": 34.861}, {"date": "2025-06-30", "consumption": 116.404, "from_battery": 22.441, "from_grid": 66.672, "to_battery": 12.444, "to_grid": 1.406, "pv_production": 41.141}, {"date": "2025-07-01", "consumption": 123.228, "from_battery": 18.09, "from_grid": 62.062, "to_battery": 8.598, "to_grid": 14.432, "pv_production": 66.107}, {"date": "2025-07-02", "consumption": 140.276, "from_battery": 13.913, "from_grid": 67.323, "to_battery": 8.716, "to_grid": 25.025, "pv_production": 92.781}, {"date": "2025-07-03", "consumption": 125.404, "from_battery": 11.636, "from_grid": 52.453, "to_battery": 7.135, "to_grid": 17.904, "pv_production": 86.354}, {"date": "2025-07-04", "consumption": 109.393, "from_battery": 18.346, "from_grid": 62.213, "to_battery": 8.401, "to_grid": 14.054, "pv_production": 51.289}, {"date": "2025-07-05", "consumption": 141.771, "from_battery": 16.064, "from_grid": 74.202, "to_battery": 7.932, "to_grid": 23.915, "pv_production": 83.352}, {"date": "2025-07-06", "consumption": 118.808, "from_battery": 17.068, "from_grid": 62.245, "to_battery": 7.038, "to_grid": 31.821, "pv_production": 78.354}, {"date": "2025-07-07", "consumption": 122.293, "from_battery": 13.421, "from_grid": 50.291, "to_battery": 5.973, "to_grid": 42.491, "pv_production": 107.045}, {"date": "2025-07-08", "consumption": 131.693, "from_battery": 17.906, "from_grid": 73.885, "to_battery": 11.222, "to_grid": 12.048, "pv_production": 63.172}, {"date": "2025-07-09", "consumption": 114.66, "from_battery": 12.055, "from_grid": 46.216, "to_battery": 5.867, "to_grid": 45.429, "pv_production": 107.685}, {"date": "2025-07-10", "consumption": 116.315, "from_battery": 14.481, "from_grid": 38.746, "to_battery": 5.839, "to_grid": 38.146, "pv_production": 107.073}, {"date": "2025-07-11", "consumption": 104.915, "from_battery": 10.013, "from_grid": 41.189, "to_battery": 6.083, "to_grid": 46.708, "pv_production": 106.504}, {"date": "2025-07-12", "consumption": 133.759, "from_battery": 14.875, "from_grid": 49.916, "to_battery": 6.596, "to_grid": 29.707, "pv_production": 105.272}, {"date": "2025-07-13", "consumption": 104.368, "from_battery": 16.342, "from_grid": 49.008, "to_battery": 6.175, "to_grid": 28.406, "pv_production": 73.6}, {"date": "2025-07-14", "consumption": 119.068, "from_battery": 19.203, "from_grid": 64.154, "to_battery": 9.365, "to_grid": 11.573, "pv_production": 56.649}, {"date": "2025-07-15", "consumption": 99.997, "from_battery": 18.873, "from_grid": 57.032, "to_battery": 12.399, "to_grid": 3.967, "pv_production": 40.457}, {"date": "2025-07-16", "consumption": 104.116, "from_battery": 19.87, "from_grid": 62.369, "to_battery": 9.866, "to_grid": 1.33, "pv_production": 33.073}, {"date": "2025-07-17", "consumption": 111.237, "from_battery": 16.071, "from_grid": 81.833, "to_battery": 6.662, "to_grid": 1.015, "pv_production": 21.011}, {"date": "2025-07-18", "consumption": 105.342, "from_battery": 20.717, "from_grid": 59.325, "to_battery": 10.87, "to_grid": 5.33, "pv_production": 41.501}, {"date": "2025-07-19", "consumption": 103.23, "from_battery": 20.213, "from_grid": 59.868, "to_battery": 10.422, "to_grid": 1.307, "pv_production": 34.878}, {"date": "2025-07-20", "consumption": 122.36, "from_battery": 18.016, "from_grid": 69.459, "to_battery": 8.237, "to_grid": 29.203, "pv_production": 72.325}, {"date": "2025-07-21", "consumption": 101.844, "from_battery": 19.973, "from_grid": 55.869, "to_battery": 10.102, "to_grid": 9.126, "pv_production": 45.23}, {"date": "2025-07-22", "consumption": 112.302, "from_battery": 13.866, "from_grid": 72.057, "to_battery": 3.748, "to_grid": 16.687, "pv_production": 46.815}, {"date": "2025-07-23", "consumption": 126.024, "from_battery": 16.961, "from_grid": 72.038, "to_battery": 6.993, "to_grid": 11.511, "pv_production": 55.529}, {"date": "2025-07-24", "consumption": 121.426, "from_battery": 16.989, "from_grid": 60.758, "to_battery": 7.208, "to_grid": 24.291, "pv_production": 75.179}, {"date": "2025-07-25", "consumption": 124.002, "from_battery": 19.996, "from_grid": 60.295, "to_battery": 10.125, "to_grid": 12.503, "pv_production": 66.34}, {"date": "2025-07-26", "consumption": 106.257, "from_battery": 18.538, "from_grid": 49.327, "to_battery": 9.245, "to_grid": 20.194, "pv_production": 67.831}, {"date": "2025-07-27", "consumption": 104.506, "from_battery": 17.198, "from_grid": 54.523, "to_battery": 7.143, "to_grid": 13.803, "pv_production": 53.73}, {"date": "2025-07-28", "consumption": 116.338, "from_battery": 17.499, "from_grid": 66.544, "to_battery": 7.534, "to_grid": 12.704, "pv_production": 52.533}, {"date": "2025-07-29", "consumption": 116.756, "from_battery": 15.729, "from_grid": 67.37, "to_battery": 5.692, "to_grid": 16.204, "pv_production": 55.553}, {"date": "2025-07-30", "consumption": 116.753, "from_battery": 18.714, "from_grid": 57.528, "to_battery": 8.913, "to_grid": 12.215, "pv_production": 61.639}, {"date": "2025-07-31", "consumption": 105.539, "from_battery": 15.429, "from_grid": 58.137, "to_battery": 5.501, "to_grid": 20.449, "pv_production": 57.923}, {"date": "2025-08-01", "consumption": 110.436, "from_battery": 18.584, "from_grid": 52.781, "to_battery": 8.691, "to_grid": 11.938, "pv_production": 59.7}, {"date": "2025-08-02", "consumption": 124.427, "from_battery": 18.104, "from_grid": 64.819, "to_battery": 8.211, "to_grid": 19.41, "pv_production": 69.124}, {"date": "2025-08-03", "consumption": 104.256, "from_battery": 15.991, "from_grid": 52.398, "to_battery": 7.609, "to_grid": 12.956, "pv_production": 56.432}, {"date": "2025-08-04", "consumption": 105.524, "from_battery": 17.979, "from_grid": 49.732, "to_battery": 8.618, "to_grid": 35.987, "pv_production": 82.419}, {"date": "2025-08-05", "consumption": 123.591, "from_battery": 16.989, "from_grid": 62.39, "to_battery": 6.855, "to_grid": 18.417, "pv_production": 69.483}, {"date": "2025-08-06", "consumption": 103.083, "from_battery": 15.56, "from_grid": 58.741, "to_battery": 5.541, "to_grid": 7.492, "pv_production": 41.815}, {"date": "2025-08-07", "consumption": 117.195, "from_battery": 13.968, "from_grid": 68.816, "to_battery": 4.099, "to_grid": 27.028, "pv_production": 65.538}, {"date": "2025-08-08", "consumption": 107.032, "from_battery": 14.15, "from_grid": 62.127, "to_battery": 4.176, "to_grid": 19.875, "pv_production": 54.806}, {"date": "2025-08-09", "consumption": 122.07, "from_battery": 11.664, "from_grid": 72.612, "to_battery": 1.691, "to_grid": 23.79, "pv_production": 63.275}, {"date": "2025-08-10", "consumption": 94.176, "from_battery": 19.59, "from_grid": 62.95, "to_battery": 9.636, "to_grid": 0.744, "pv_production": 22.016}, {"date": "2025-08-11", "consumption": 101.58, "from_battery": 18.22, "from_grid": 56.841, "to_battery": 8.596, "to_grid": 25.071, "pv_production": 60.187}, {"date": "2025-08-12", "consumption": 116.729, "from_battery": 16.566, "from_grid": 60.559, "to_battery": 8.413, "to_grid": 35.927, "pv_production": 83.944}, {"date": "2025-08-13", "consumption": 132.32, "from_battery": 16.52, "from_grid": 85.015, "to_battery": 6.519, "to_grid": 8.44, "pv_production": 45.745}, {"date": "2025-08-14", "consumption": 120.31, "from_battery": 20.739, "from_grid": 69.201, "to_battery": 11.13, "to_grid": 14.379, "pv_production": 55.879}, {"date": "2025-08-15", "consumption": 122.153, "from_battery": 16.114, "from_grid": 62.483, "to_battery": 11.035, "to_grid": 15.996, "pv_production": 70.587}, {"date": "2025-08-16", "consumption": 104.715, "from_battery": 18.075, "from_grid": 57.051, "to_battery": 8.087, "to_grid": 22.045, "pv_production": 59.722}, {"date": "2025-08-17", "consumption": 108.746, "from_battery": 17.766, "from_grid": 57.86, "to_battery": 8.912, "to_grid": 19.145, "pv_production": 61.177}, {"date": "2025-08-18", "consumption": 105.833, "from_battery": 21.808, "from_grid": 71.585, "to_battery": 11.929, "to_grid": 0.906, "pv_production": 25.275}, {"date": "2025-08-19", "consumption": 105.415, "from_battery": 18.77, "from_grid": 73.549, "to_battery": 8.771, "to_grid": 0.6, "pv_production": 22.466}, {"date": "2025-08-20", "consumption": 111.956, "from_battery": 18.635, "from_grid": 68.236, "to_battery": 8.911, "to_grid": 4.341, "pv_production": 38.337}, {"date": "2025-08-21", "consumption": 116.129, "from_battery": 17.254, "from_grid": 66.463, "to_battery": 7.402, "to_grid": 21.873, "pv_production": 61.688}, {"date": "2025-08-22", "consumption": 118.827, "from_battery": 17.453, "from_grid": 75.859, "to_battery": 7.415, "to_grid": 3.904, "pv_production": 36.834}, {"date": "2025-08-23", "consumption": 102.338, "from_battery": 19.916, "from_grid": 47.742, "to_battery": 10.027, "to_grid": 4.177, "pv_production": 48.884}, {"date": "2025-08-24", "consumption": 122.124, "from_battery": 18.484, "from_grid": 78.938, "to_battery": 8.616, "to_grid": 4.806, "pv_production": 38.124}, {"date": "2025-08-25", "consumption": 118.318, "from_battery": 19.747, "from_grid": 83.682, "to_battery": 9.835, "to_grid": 1.153, "pv_production": 25.877}, {"date": "2025-08-26", "consumption": 125.358, "from_battery": 20.036, "from_grid": 77.381, "to_battery": 10.27, "to_grid": 7.541, "pv_production": 45.751}, {"date": "2025-08-27", "consumption": 123.741, "from_battery": 19.24, "from_grid": 75.494, "to_battery": 9.466, "to_grid": 12.405, "pv_production": 50.877}, {"date": "2025-08-28", "consumption": 124.71, "from_battery": 18.702, "from_grid": 81.269, "to_battery": 8.921, "to_grid": 12.505, "pv_production": 46.164}, {"date": "2025-08-29", "consumption": 112.449, "from_battery": 18.86, "from_grid": 66.325, "to_battery": 9.1, "to_grid": 14.037, "pv_production": 50.402}, {"date": "2025-08-30", "consumption": 123.447, "from_battery": 20.665, "from_grid": 83.355, "to_battery": 10.846, "to_grid": 7.812, "pv_production": 38.085}, {"date": "2025-08-31", "consumption": 114.618, "from_battery": 18.1, "from_grid": 71.957, "to_battery": 8.28, "to_grid": 9.518, "pv_production": 42.359}, {"date": "2025-09-01", "consumption": 117.396, "from_battery": 18.465, "from_grid": 70.732, "to_battery": 8.805, "to_grid": 17.944, "pv_production": 54.948}, {"date": "2025-09-02", "consumption": 113.831, "from_battery": 17.244, "from_grid": 74.208, "to_battery": 7.389, "to_grid": 9.48, "pv_production": 39.248}, {"date": "2025-09-03", "consumption": 114.796, "from_battery": 18.592, "from_grid": 69.323, "to_battery": 8.86, "to_grid": 16.165, "pv_production": 51.906}, {"date": "2025-09-04", "consumption": 116.114, "from_battery": 17.465, "from_grid": 71.389, "to_battery": 7.712, "to_grid": 24.651, "pv_production": 59.622}, {"date": "2025-09-05", "consumption": 109.081, "from_battery": 16.993, "from_grid": 68.264, "to_battery": 7.116, "to_grid": 10.864, "pv_production": 41.803}, {"date": "2025-09-06", "consumption": 92.767, "from_battery": 18.97, "from_grid": 63.074, "to_battery": 8.991, "to_grid": 0.624, "pv_production": 20.338}, {"date": "2025-09-07", "consumption": 118.002, "from_battery": 18.154, "from_grid": 80.207, "to_battery": 8.443, "to_grid": 12.02, "pv_production": 40.104}, {"date": "2025-09-08", "consumption": 115.303, "from_battery": 17.951, "from_grid": 72.218, "to_battery": 8.248, "to_grid": 18.883, "pv_production": 52.266}, {"date": "2025-09-09", "consumption": 96.997, "from_battery": 17.796, "from_grid": 55.713, "to_battery": 7.958, "to_grid": 17.285, "pv_production": 48.731}, {"date": "2025-09-10", "consumption": 120.689, "from_battery": 19.72, "from_grid": 78.561, "to_battery": 10.015, "to_grid": 14.296, "pv_production": 46.718}, {"date": "2025-09-11", "consumption": 124.438, "from_battery": 19.345, "from_grid": 72.783, "to_battery": 9.65, "to_grid": 8.631, "pv_production": 50.591}, {"date": "2025-09-12", "consumption": 98.828, "from_battery": 18.335, "from_grid": 57.448, "to_battery": 8.542, "to_grid": 11.859, "pv_production": 43.447}, {"date": "2025-09-13", "consumption": 126.748, "from_battery": 18.29, "from_grid": 81.597, "to_battery": 8.586, "to_grid": 20.787, "pv_production": 56.233}, {"date": "2025-09-14", "consumption": 111.445, "from_battery": 16.473, "from_grid": 80.994, "to_battery": 6.63, "to_grid": 10.916, "pv_production": 31.524}, {"date": "2025-09-15", "consumption": 112.479, "from_battery": 18.709, "from_grid": 69.933, "to_battery": 9.053, "to_grid": 16.001, "pv_production": 48.891}, {"date": "2025-09-16", "consumption": 118.167, "from_battery": 19.853, "from_grid": 73.943, "to_battery": 10.191, "to_grid": 1.167, "pv_production": 35.729}, {"date": "2025-09-17", "consumption": 108.54, "from_battery": 19.064, "from_grid": 64.07, "to_battery": 9.275, "to_grid": 10.6, "pv_production": 45.281}, {"date": "2025-09-18", "consumption": 117.083, "from_battery": 10.816, "from_grid": 99.64, "to_battery": 0.643, "to_grid": 0.25, "pv_production": 7.519}, {"date": "2025-09-19", "consumption": 89.501, "from_battery": 17.212, "from_grid": 63.815, "to_battery": 7.35, "to_grid": 0.612, "pv_production": 16.436}, {"date": "2025-09-20", "consumption": 99.009, "from_battery": 20.946, "from_grid": 61.943, "to_battery": 11.3, "to_grid": 1.072, "pv_production": 28.492}, {"date": "2025-09-21", "consumption": 124.936, "from_battery": 18.645, "from_grid": 83.271, "to_battery": 9.049, "to_grid": 24.185, "pv_production": 56.254}, {"date": "2025-09-22", "consumption": 119.907, "from_battery": 18.227, "from_grid": 76.72, "to_battery": 8.599, "to_grid": 25.493, "pv_production": 59.052}, {"date": "2025-09-23", "consumption": 110.001, "from_battery": 18.133, "from_grid": 68.523, "to_battery": 8.466, "to_grid": 21.148, "pv_production": 52.96}, {"date": "2025-09-24", "consumption": 109.019, "from_battery": 17.792, "from_grid": 65.78, "to_battery": 8.091, "to_grid": 15.22, "pv_production": 48.757}, {"date": "2025-09-25", "consumption": 109.537, "from_battery": 18.122, "from_grid": 71.401, "to_battery": 8.35, "to_grid": 17.558, "pv_production": 45.923}, {"date": "2025-09-26", "consumption": 132.369, "from_battery": 17.3, "from_grid": 95.015, "to_battery": 7.478, "to_grid": 7.988, "pv_production": 35.52}, {"date": "2025-09-27", "consumption": 112.589, "from_battery": 18.756, "from_grid": 71.862, "to_battery": 9.093, "to_grid": 12.549, "pv_production": 43.613}, {"date": "2025-09-28", "consumption": 124.099, "from_battery": 17.975, "from_grid": 83.443, "to_battery": 8.293, "to_grid": 15.175, "pv_production": 46.149}, {"date": "2025-09-29", "consumption": 110.99, "from_battery": 19.077, "from_grid": 76.536, "to_battery": 9.339, "to_grid": 1.883, "pv_production": 26.599}, {"date": "2025-09-30", "consumption": 106.45, "from_battery": 12.108, "from_grid": 89.764, "to_battery": 1.891, "to_grid": 0.337, "pv_production": 6.806}, {"date": "2025-10-01", "consumption": 115.417, "from_battery": 18.31, "from_grid": 88.724, "to_battery": 8.371, "to_grid": 0.908, "pv_production": 17.663}, {"date": "2025-10-02", "consumption": 115.215, "from_battery": 10.252, "from_grid": 102.807, "to_battery": 0.103, "to_grid": 0.099, "pv_production": 2.359}, {"date": "2025-10-03", "consumption": 117.019, "from_battery": 11.52, "from_grid": 99.032, "to_battery": 1.411, "to_grid": 0.169, "pv_production": 8.047}, {"date": "2025-10-04", "consumption": 132.225, "from_battery": 18.46, "from_grid": 91.287, "to_battery": 8.856, "to_grid": 9.112, "pv_production": 40.446}, {"date": "2025-10-05", "consumption": 111.96, "from_battery": 19.87, "from_grid": 79.084, "to_battery": 10.195, "to_grid": 1.345, "pv_production": 24.545}, {"date": "2025-10-06", "consumption": 112.345, "from_battery": 19.19, "from_grid": 76.004, "to_battery": 9.444, "to_grid": 2.464, "pv_production": 29.059}, {"date": "2025-10-07", "consumption": 121.522, "from_battery": 13.275, "from_grid": 102.1, "to_battery": 3.062, "to_grid": 0.719, "pv_production": 9.927}, {"date": "2025-10-08", "consumption": 124.156, "from_battery": 16.896, "from_grid": 86.853, "to_battery": 7.141, "to_grid": 11.301, "pv_production": 38.849}, {"date": "2025-10-09", "consumption": 118.651, "from_battery": 20.35, "from_grid": 82.213, "to_battery": 10.642, "to_grid": 1.473, "pv_production": 28.204}, {"date": "2025-10-10", "consumption": 109.933, "from_battery": 19.49, "from_grid": 73.149, "to_battery": 9.841, "to_grid": 6.052, "pv_production": 33.188}, {"date": "2025-10-11", "consumption": 124.041, "from_battery": 20.111, "from_grid": 89.956, "to_battery": 10.312, "to_grid": 1.312, "pv_production": 25.598}, {"date": "2025-10-12", "consumption": 89.569, "from_battery": 18.566, "from_grid": 55.743, "to_battery": 8.909, "to_grid": 4.038, "pv_production": 28.206}, {"date": "2025-10-13", "consumption": 99.953, "from_battery": 11.703, "from_grid": 83.463, "to_battery": 1.54, "to_grid": 0.372, "pv_production": 6.699}, {"date": "2025-10-14", "consumption": 111.04, "from_battery": 14.597, "from_grid": 89.32, "to_battery": 4.598, "to_grid": 0.526, "pv_production": 12.248}, {"date": "2025-10-15", "consumption": 95.396, "from_battery": 18.468, "from_grid": 65.275, "to_battery": 8.716, "to_grid": 1.148, "pv_production": 21.516}, {"date": "2025-10-16", "consumption": 104.576, "from_battery": 14.21, "from_grid": 84.87, "to_battery": 4.43, "to_grid": 0.517, "pv_production": 10.443}, {"date": "2025-10-17", "consumption": 101.784, "from_battery": 14.661, "from_grid": 79.814, "to_battery": 4.812, "to_grid": 0.98, "pv_production": 13.1}, {"date": "2025-10-18", "consumption": 90.171, "from_battery": 11.484, "from_grid": 74.83, "to_battery": 1.411, "to_grid": 0.228, "pv_production": 5.496}, {"date": "2025-10-19", "consumption": 104.562, "from_battery": 20.522, "from_grid": 75.649, "to_battery": 10.95, "to_grid": 0.694, "pv_production": 20.036}, {"date": "2025-10-20", "consumption": 96.367, "from_battery": 19.279, "from_grid": 63.216, "to_battery": 9.619, "to_grid": 3.473, "pv_production": 26.964}, {"date": "2025-10-21", "consumption": 99.12, "from_battery": 19.421, "from_grid": 70.116, "to_battery": 9.739, "to_grid": 0.886, "pv_production": 20.207}, {"date": "2025-10-22", "consumption": 106.68, "from_battery": 19.724, "from_grid": 77.686, "to_battery": 10.012, "to_grid": 0.508, "pv_production": 19.79}, {"date": "2025-10-23", "consumption": 116.82, "from_battery": 21.219, "from_grid": 85.407, "to_battery": 11.799, "to_grid": 1.034, "pv_production": 23.027}, {"date": "2025-10-24", "consumption": 102.008, "from_battery": 17.27, "from_grid": 75.154, "to_battery": 7.489, "to_grid": 0.817, "pv_production": 17.891}, {"date": "2025-10-25", "consumption": 117.125, "from_battery": 15.175, "from_grid": 85.488, "to_battery": 5.296, "to_grid": 3.397, "pv_production": 25.156}, {"date": "2025-10-26", "consumption": 103.051, "from_battery": 14.384, "from_grid": 83.125, "to_battery": 4.388, "to_grid": 0.432, "pv_production": 10.362}, {"date": "2025-10-27", "consumption": 107.591, "from_battery": 15.298, "from_grid": 84.004, "to_battery": 5.344, "to_grid": 0.49, "pv_production": 14.123}, {"date": "2025-10-28", "consumption": 108.969, "from_battery": 18.845, "from_grid": 77.171, "to_battery": 9.145, "to_grid": 1.034, "pv_production": 23.132}, {"date": "2025-10-29", "consumption": 107.385, "from_battery": 18.356, "from_grid": 80.299, "to_battery": 8.612, "to_grid": 0.603, "pv_production": 17.945}, {"date": "2025-10-30", "consumption": 128.301, "from_battery": 10.139, "from_grid": 114.73, "to_battery": 0.022, "to_grid": 0.09, "pv_production": 3.545}, {"date": "2025-10-31", "consumption": 128.932, "from_battery": 15.53, "from_grid": 103.893, "to_battery": 5.611, "to_grid": 0.887, "pv_production": 16.008}, {"date": "2025-11-01", "consumption": 120.948, "from_battery": 16.042, "from_grid": 95.517, "to_battery": 6.155, "to_grid": 0.606, "pv_production": 16.151}, {"date": "2025-11-02", "consumption": 110.714, "from_battery": 16.196, "from_grid": 81.471, "to_battery": 6.431, "to_grid": 0.548, "pv_production": 20.026}, {"date": "2025-11-03", "consumption": 121.871, "from_battery": 11.051, "from_grid": 106.555, "to_battery": 0.881, "to_grid": 0.194, "pv_production": 5.34}, {"date": "2025-11-04", "consumption": 141.639, "from_battery": 10.222, "from_grid": 127.252, "to_battery": 0.124, "to_grid": 0.137, "pv_production": 4.426}, {"date": "2025-11-05", "consumption": 122.471, "from_battery": 10.99, "from_grid": 105.665, "to_battery": 1.174, "to_grid": 0.417, "pv_production": 7.407}, {"date": "2025-11-06", "consumption": 129.392, "from_battery": 11.859, "from_grid": 112.254, "to_battery": 2.075, "to_grid": 0.328, "pv_production": 7.682}, {"date": "2025-11-07", "consumption": 131.88, "from_battery": 10.629, "from_grid": 113.408, "to_battery": 0.59, "to_grid": 0.247, "pv_production": 8.681}, {"date": "2025-11-08", "consumption": 122.321, "from_battery": 13.653, "from_grid": 99.873, "to_battery": 3.625, "to_grid": 0.535, "pv_production": 12.955}, {"date": "2025-11-09", "consumption": 118.471, "from_battery": 12.723, "from_grid": 95.41, "to_battery": 2.657, "to_grid": 0.571, "pv_production": 13.566}, {"date": "2025-11-10", "consumption": 120.423, "from_battery": 13.641, "from_grid": 97.942, "to_battery": 3.968, "to_grid": 0.486, "pv_production": 13.294}, {"date": "2025-11-11", "consumption": 140.246, "from_battery": 10.171, "from_grid": 126.743, "to_battery": 0.517, "to_grid": 0.092, "pv_production": 3.942}, {"date": "2025-11-12", "consumption": 131.231, "from_battery": 11.256, "from_grid": 114.264, "to_battery": 1.338, "to_grid": 0.389, "pv_production": 7.438}, {"date": "2025-11-13", "consumption": 124.249, "from_battery": 5.619, "from_grid": 108.736, "to_battery": 3.896, "to_grid": 0.526, "pv_production": 14.317}, {"date": "2025-11-14", "consumption": 136.275, "from_battery": 10.126, "from_grid": 123.907, "to_battery": 0.014, "to_grid": 0.057, "pv_production": 2.313}, {"date": "2025-11-15", "consumption": 129.041, "from_battery": 9.031, "from_grid": 110.477, "to_battery": 0.884, "to_grid": 0.144, "pv_production": 10.562}, {"date": "2025-11-16", "consumption": 138.839, "from_battery": 2.758, "from_grid": 128.104, "to_battery": 1.332, "to_grid": 0.334, "pv_production": 9.644}, {"date": "2025-11-17", "consumption": 125.162, "from_battery": 14.148, "from_grid": 104.598, "to_battery": 4.321, "to_grid": 0.426, "pv_production": 11.163}, {"date": "2025-11-18", "consumption": 122.292, "from_battery": 14.832, "from_grid": 99.544, "to_battery": 4.984, "to_grid": 0.538, "pv_production": 13.438}, {"date": "2025-11-19", "consumption": 123.548, "from_battery": 11.763, "from_grid": 103.762, "to_battery": 2.159, "to_grid": 0.187, "pv_production": 10.369}, {"date": "2025-11-20", "consumption": 133.893, "from_battery": 11.915, "from_grid": 113.743, "to_battery": 2.501, "to_grid": 0.351, "pv_production": 11.088}, {"date": "2025-11-21", "consumption": 134.306, "from_battery": 13.333, "from_grid": 111.7, "to_battery": 3.727, "to_grid": 0.439, "pv_production": 13.439}, {"date": "2025-11-22", "consumption": 135.578, "from_battery": 11.168, "from_grid": 117.051, "to_battery": 1.611, "to_grid": 0.317, "pv_production": 9.288}, {"date": "2025-11-23", "consumption": 121.719, "from_battery": 10.507, "from_grid": 101.048, "to_battery": 0.758, "to_grid": 0.276, "pv_production": 11.198}, {"date": "2025-11-24", "consumption": 125.156, "from_battery": 13.374, "from_grid": 104.153, "to_battery": 3.694, "to_grid": 0.479, "pv_production": 11.802}, {"date": "2025-11-25", "consumption": 133.607, "from_battery": 12.034, "from_grid": 114.778, "to_battery": 2.478, "to_grid": 0.358, "pv_production": 9.631}, {"date": "2025-11-26", "consumption": 116.243, "from_battery": 10.152, "from_grid": 102.205, "to_battery": 0.579, "to_grid": 0.159, "pv_production": 4.624}, {"date": "2025-11-27", "consumption": 131.718, "from_battery": 0.815, "from_grid": 127.54, "to_battery": 0.002, "to_grid": 0.064, "pv_production": 3.428}, {"date": "2025-11-28", "consumption": 124.871, "from_battery": 11.677, "from_grid": 106.366, "to_battery": 2.231, "to_grid": 0.453, "pv_production": 9.512}, {"date": "2025-11-29", "consumption": 122.561, "from_battery": 3.232, "from_grid": 112.342, "to_battery": 2.302, "to_grid": 0.311, "pv_production": 9.6}, {"date": "2025-11-30", "consumption": 114.108, "from_battery": 11.34, "from_grid": 95.955, "to_battery": 1.681, "to_grid": 0.618, "pv_production": 9.112}, {"date": "2025-12-01", "consumption": 124.449, "from_battery": 0.0, "from_grid": 122.102, "to_battery": 0.001, "to_grid": 0.015, "pv_production": 2.363}, {"date": "2025-12-02", "consumption": 130.703, "from_battery": 2.834, "from_grid": 121.786, "to_battery": 2.04, "to_grid": 0.286, "pv_production": 8.409}, {"date": "2025-12-03", "consumption": 119.166, "from_battery": 2.18, "from_grid": 110.637, "to_battery": 1.622, "to_grid": 0.264, "pv_production": 8.235}, {"date": "2025-12-04", "consumption": 138.126, "from_battery": 11.1, "from_grid": 120.348, "to_battery": 1.4, "to_grid": 0.37, "pv_production": 8.447}, {"date": "2025-12-05", "consumption": 126.76, "from_battery": 9.99, "from_grid": 114.902, "to_battery": 0.1, "to_grid": 0.036, "pv_production": 2.004}, {"date": "2025-12-06", "consumption": 122.837, "from_battery": 0.522, "from_grid": 118.059, "to_battery": 0.203, "to_grid": 0.09, "pv_production": 4.549}, {"date": "2025-12-07", "consumption": 129.79, "from_battery": 0.001, "from_grid": 127.218, "to_battery": 0.0, "to_grid": 0.003, "pv_production": 2.575}, {"date": "2025-12-08", "consumption": 127.512, "from_battery": 10.629, "from_grid": 112.672, "to_battery": 0.569, "to_grid": 0.076, "pv_production": 4.855}, {"date": "2025-12-09", "consumption": 135.718, "from_battery": 10.102, "from_grid": 121.716, "to_battery": 0.206, "to_grid": 0.049, "pv_production": 4.154}, {"date": "2025-12-10", "consumption": 129.417, "from_battery": 11.49, "from_grid": 109.075, "to_battery": 1.715, "to_grid": 0.171, "pv_production": 10.738}, {"date": "2025-12-11", "consumption": 127.535, "from_battery": 10.025, "from_grid": 115.381, "to_battery": 0.003, "to_grid": 0.058, "pv_production": 2.189}, {"date": "2025-12-12", "consumption": 124.845, "from_battery": 10.534, "from_grid": 107.256, "to_battery": 0.71, "to_grid": 0.127, "pv_production": 7.892}, {"date": "2025-12-13", "consumption": 134.72, "from_battery": 9.899, "from_grid": 120.919, "to_battery": 0.034, "to_grid": 0.076, "pv_production": 4.011}, {"date": "2025-12-14", "consumption": 115.863, "from_battery": 9.808, "from_grid": 104.385, "to_battery": 0.012, "to_grid": 0.055, "pv_production": 1.737}, {"date": "2025-12-15", "consumption": 125.088, "from_battery": 10.739, "from_grid": 107.525, "to_battery": 0.786, "to_grid": 0.149, "pv_production": 7.76}, {"date": "2025-12-16", "consumption": 126.856, "from_battery": 11.394, "from_grid": 110.555, "to_battery": 1.775, "to_grid": 0.287, "pv_production": 6.969}, {"date": "2025-12-17", "consumption": 127.23, "from_battery": 10.085, "from_grid": 114.285, "to_battery": 0.018, "to_grid": 0.085, "pv_production": 2.962}, {"date": "2025-12-18", "consumption": 130.392, "from_battery": 9.944, "from_grid": 118.68, "to_battery": 0.076, "to_grid": 0.226, "pv_production": 2.07}, {"date": "2025-12-19", "consumption": 116.453, "from_battery": 11.677, "from_grid": 98.107, "to_battery": 2.211, "to_grid": 0.28, "pv_production": 9.161}, {"date": "2025-12-20", "consumption": 118.954, "from_battery": 9.939, "from_grid": 106.993, "to_battery": 0.015, "to_grid": 0.044, "pv_production": 2.081}, {"date": "2025-12-21", "consumption": 117.912, "from_battery": 10.251, "from_grid": 103.117, "to_battery": 0.367, "to_grid": 0.13, "pv_production": 5.041}, {"date": "2025-12-22", "consumption": 127.942, "from_battery": 10.07, "from_grid": 113.797, "to_battery": 0.017, "to_grid": 0.156, "pv_production": 4.248}, {"date": "2025-12-23", "consumption": 134.82, "from_battery": 9.969, "from_grid": 121.402, "to_battery": 0.018, "to_grid": 0.072, "pv_production": 3.538}, {"date": "2025-12-24", "consumption": 116.04, "from_battery": 10.354, "from_grid": 100.767, "to_battery": 0.415, "to_grid": 0.084, "pv_production": 5.419}, {"date": "2025-12-25", "consumption": 104.469, "from_battery": 10.53, "from_grid": 87.551, "to_battery": 0.679, "to_grid": 0.214, "pv_production": 7.28}, {"date": "2025-12-26", "consumption": 110.057, "from_battery": 9.76, "from_grid": 95.591, "to_battery": 0.084, "to_grid": 0.154, "pv_production": 4.945}, {"date": "2025-12-27", "consumption": 117.405, "from_battery": 10.045, "from_grid": 100.218, "to_battery": 0.09, "to_grid": 0.179, "pv_production": 7.411}, {"date": "2025-12-28", "consumption": 115.927, "from_battery": 9.761, "from_grid": 103.885, "to_battery": 0.022, "to_grid": 0.115, "pv_production": 2.418}, {"date": "2025-12-29", "consumption": 123.071, "from_battery": 9.944, "from_grid": 109.72, "to_battery": 0.001, "to_grid": 0.124, "pv_production": 3.532}, {"date": "2025-12-30", "consumption": 126.097, "from_battery": 9.944, "from_grid": 112.335, "to_battery": 0.271, "to_grid": 0.066, "pv_production": 4.156}, {"date": "2025-12-31", "consumption": 126.594, "from_battery": 9.904, "from_grid": 111.937, "to_battery": 0.0, "to_grid": 0.11, "pv_production": 4.864}], "monthly": [{"month": "2025-01", "consumption": 2886.66, "from_battery": 351.37, "from_grid": 2367.45, "to_battery": 49.1, "to_grid": 14.17, "pv_production": 231.11}, {"month": "2025-02", "consumption": 2570.12, "from_battery": 405.69, "from_grid": 1888.91, "to_battery": 130.47, "to_grid": 35.4, "pv_production": 441.4}, {"month": "2025-03", "consumption": 4082.88, "from_battery": 523.03, "from_grid": 2912.24, "to_battery": 216.6, "to_grid": 185.25, "pv_production": 1049.46}, {"month": "2025-04", "consumption": 4042.88, "from_battery": 552.03, "from_grid": 2508.06, "to_battery": 263.7, "to_grid": 536.41, "pv_production": 1782.9}, {"month": "2025-05", "consumption": 4250.93, "from_battery": 515.34, "from_grid": 2392.85, "to_battery": 234.5, "to_grid": 752.88, "pv_production": 2330.12}, {"month": "2025-06", "consumption": 3895.01, "from_battery": 514.93, "from_grid": 2213.01, "to_battery": 245.55, "to_grid": 428.45, "pv_production": 1841.08}, {"month": "2025-07", "consumption": 3603.98, "from_battery": 518.06, "from_grid": 1858.23, "to_battery": 245.6, "to_grid": 593.5, "pv_production": 2066.78}, {"month": "2025-08", "consumption": 3543.61, "from_battery": 554.25, "from_grid": 2078.21, "to_battery": 257.61, "to_grid": 424.22, "pv_production": 1592.97}, {"month": "2025-09", "consumption": 3381.11, "from_battery": 536.53, "from_grid": 2212.17, "to_battery": 243.41, "to_grid": 365.64, "pv_production": 1241.46}, {"month": "2025-10", "consumption": 3421.89, "from_battery": 516.58, "from_grid": 2580.46, "to_battery": 211.82, "to_grid": 57.11, "pv_production": 593.78}, {"month": "2025-11", "consumption": 3804.77, "from_battery": 326.26, "from_grid": 3262.36, "to_battery": 68.69, "to_grid": 10.59, "pv_production": 295.44}, {"month": "2025-12", "consumption": 3852.75, "from_battery": 273.42, "from_grid": 3442.92, "to_battery": 15.46, "to_grid": 4.15, "pv_production": 156.01}], "totals": {"consumption": 43336.59, "from_battery": 5587.48, "from_grid": 29716.89, "to_battery": 2182.52, "to_grid": 3407.78, "pv_production": 13622.52}};
+
+const COLORS = {
+  pv_production:  '#f5a623',
+  consumption:    '#e74c3c',
+  from_grid:      '#3a7bd5',
+  to_grid:        '#8e44ad',
+  from_battery:   '#27ae60',
+  to_battery:     '#16a085',
+};
+const LABELS = {
+  pv_production:  'PV Production',
+  consumption:    'Consumption',
+  from_grid:      'From Grid',
+  to_grid:        'To Grid (Export)',
+  from_battery:   'From Battery',
+  to_battery:     'To Battery',
+};
+
+// --- STAT CARDS ---
+const stats = [
+  { key: 'pv_production', icon: '☀️', label: 'PV Generated' },
+  { key: 'consumption',   icon: '⚡', label: 'Total Consumed' },
+  { key: 'from_grid',     icon: '🔌', label: 'From Grid' },
+  { key: 'to_grid',       icon: '📤', label: 'Exported to Grid' },
+  { key: 'from_battery',  icon: '🔋', label: 'From Battery' },
+  { key: 'to_battery',    icon: '🔋', label: 'Charged to Battery' },
+];
+const sg = document.getElementById('statsGrid');
+stats.forEach(s => {
+  const val = RAW.totals[s.key];
+  const card = document.createElement('div');
+  card.className = 'stat-card';
+  card.style.setProperty('--accent-color', COLORS[s.key]);
+  card.innerHTML = `<div class="stat-icon">${s.icon}</div>
+    <div class="stat-label">${s.label}</div>
+    <div class="stat-value">${val.toLocaleString('en-IE', {maximumFractionDigits:1})}<span class="stat-unit"> kWh</span></div>`;
+  sg.appendChild(card);
+});
+
+// --- PIE CHARTS ---
+const pieDefaults = {
+  plugins: { legend: { position: 'bottom', labels: { color: '#8b949e', padding: 12, font: { size: 12 } } } },
+  layout: { padding: 10 }
+};
+
+new Chart(document.getElementById('pieSource'), {
+  type: 'doughnut',
+  data: {
+    labels: ['PV Production', 'From Grid', 'From Battery'],
+    datasets: [{ data: [RAW.totals.pv_production, RAW.totals.from_grid, RAW.totals.from_battery],
+      backgroundColor: [COLORS.pv_production, COLORS.from_grid, COLORS.from_battery],
+      borderWidth: 2, borderColor: '#161b22' }]
+  },
+  options: { ...pieDefaults, cutout: '55%' }
+});
+
+new Chart(document.getElementById('pieDest'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Consumption', 'To Grid (Export)', 'To Battery'],
+    datasets: [{ data: [RAW.totals.consumption, RAW.totals.to_grid, RAW.totals.to_battery],
+      backgroundColor: [COLORS.consumption, COLORS.to_grid, COLORS.to_battery],
+      borderWidth: 2, borderColor: '#161b22' }]
+  },
+  options: { ...pieDefaults, cutout: '55%' }
+});
+
+new Chart(document.getElementById('pieAll'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.values(LABELS),
+    datasets: [{ data: Object.keys(LABELS).map(k => RAW.totals[k]),
+      backgroundColor: Object.values(COLORS),
+      borderWidth: 2, borderColor: '#161b22' }]
+  },
+  options: { ...pieDefaults, cutout: '55%' }
+});
+
+// --- MONTHLY BAR ---
+const months = RAW.monthly.map(r => r.month.replace('2025-','').replace(/^0/,'') + '/25');
+const barKeys = ['pv_production','consumption','from_grid','to_grid'];
+new Chart(document.getElementById('barMonthly'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: barKeys.map(k => ({
+      label: LABELS[k],
+      data: RAW.monthly.map(r => r[k]),
+      backgroundColor: COLORS[k] + 'cc',
+      borderColor: COLORS[k],
+      borderWidth: 1,
+      borderRadius: 3,
+    }))
+  },
+  options: {
+    plugins: { legend: { labels: { color: '#8b949e', padding: 16, font: { size: 12 } } } },
+    scales: {
+      x: { ticks: { color: '#8b949e' }, grid: { color: '#30363d' } },
+      y: { ticks: { color: '#8b949e' }, grid: { color: '#30363d' },
+           title: { display: true, text: 'kWh', color: '#8b949e' } }
+    }
+  }
+});
+
+// --- DAILY LINE ---
+let activeMonth = 'all';
+let lineChart = null;
+
+function getFilteredDaily(month) {
+  if (month === 'all') return RAW.daily;
+  return RAW.daily.filter(r => r.date.startsWith(month));
+}
+
+function buildLine(month) {
+  const rows = getFilteredDaily(month);
+  const labels = rows.map(r => r.date.slice(5)); // MM-DD
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineDaily'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'PV Production', data: rows.map(r=>r.pv_production),
+          borderColor: COLORS.pv_production, backgroundColor: COLORS.pv_production+'22',
+          fill: true, tension: 0.3, pointRadius: rows.length > 60 ? 0 : 3, borderWidth: 2 },
+        { label: 'Consumption', data: rows.map(r=>r.consumption),
+          borderColor: COLORS.consumption, backgroundColor: COLORS.consumption+'11',
+          fill: false, tension: 0.3, pointRadius: rows.length > 60 ? 0 : 3, borderWidth: 2 },
+        { label: 'From Grid', data: rows.map(r=>r.from_grid),
+          borderColor: COLORS.from_grid, backgroundColor: 'transparent',
+          tension: 0.3, pointRadius: 0, borderWidth: 1.5, borderDash: [4,3] },
+      ]
+    },
+    options: {
+      plugins: { legend: { labels: { color: '#8b949e', padding:12, font:{size:12} } } },
+      scales: {
+        x: { ticks: { color: '#8b949e', maxTicksLimit: 12 }, grid: { color: '#30363d' } },
+        y: { ticks: { color: '#8b949e' }, grid: { color: '#30363d' },
+             title: { display: true, text: 'kWh', color: '#8b949e' } }
+      }
+    }
+  });
+}
+
+// Month filter buttons
+const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fb = document.getElementById('monthFilter');
+const allBtn = document.createElement('button');
+allBtn.className = 'filter-btn active'; allBtn.textContent = 'All Year';
+allBtn.onclick = () => { setActive('all'); buildLine('all'); };
+fb.appendChild(allBtn);
+RAW.monthly.forEach((r,i) => {
+  const btn = document.createElement('button');
+  btn.className = 'filter-btn';
+  btn.textContent = monthNames[i];
+  btn.dataset.month = r.month;
+  btn.onclick = () => { setActive(r.month); buildLine(r.month); };
+  fb.appendChild(btn);
+});
+function setActive(month) {
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.month === month || (month==='all' && !b.dataset.month));
+  });
+}
+buildLine('all');
+
+// --- TABLE ---
+const tbody = document.getElementById('tableBody');
+RAW.daily.forEach(r => {
+  const tr = document.createElement('tr');
+  const fmt = v => v.toFixed(2);
+  tr.innerHTML = `
+    <td class="td-date">${r.date}</td>
+    <td class="td-num"><span class="pill" style="background:${COLORS.pv_production}22;color:${COLORS.pv_production}">${fmt(r.pv_production)}</span></td>
+    <td class="td-num"><span class="pill" style="background:${COLORS.consumption}22;color:${COLORS.consumption}">${fmt(r.consumption)}</span></td>
+    <td class="td-num">${fmt(r.from_grid)}</td>
+    <td class="td-num">${fmt(r.to_grid)}</td>
+    <td class="td-num">${fmt(r.from_battery)}</td>
+    <td class="td-num">${fmt(r.to_battery)}</td>`;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>
